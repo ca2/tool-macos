@@ -1,5 +1,37 @@
-#!/bin/zsh
+#!/bin/sh
 
+_ca2_prepare_ssh_agent() {
+   local status_code=0 identities agent_env key fingerprint
+   # A launchd socket can accept a connection even when the agent fails to start.
+   if command -v timeout >/dev/null 2>&1; then
+      identities=$(timeout 5 ssh-add -l 2>/dev/null) || status_code=$?
+   elif command -v gtimeout >/dev/null 2>&1; then
+      identities=$(gtimeout 5 ssh-add -l 2>/dev/null) || status_code=$?
+   else
+      identities=$(ssh-add -l 2>/dev/null) || status_code=$?
+   fi
+   case "$status_code" in
+      0|1) ;;
+      *)
+         printf 'SSH agent unavailable (status %s). Starting a local agent.\n' "$status_code" >&2
+         agent_env=$(ssh-agent -s) || return 1
+         eval "$agent_env" >/dev/null || return 1
+         identities=
+         ;;
+   esac
 
-eval $(ssh-agent -s) > /dev/null
-ssh-add ~/.ssh/id_auth > /dev/null
+   key="$HOME/.ssh/id_auth"
+   if [ -n "$identities" ]; then
+      [ ! -f "$key.pub" ] || key="$key.pub"
+      fingerprint=$(ssh-keygen -lf "$key" 2>/dev/null | awk '{print $2}')
+      if [ -n "$fingerprint" ] && printf '%s\n' "$identities" | grep -Fq "$fingerprint"; then
+         return 0
+      fi
+   fi
+   ssh-add "$HOME/.ssh/id_auth" >/dev/null
+}
+
+if [ -f "$HOME/.ssh/id_auth" ]; then
+   _ca2_prepare_ssh_agent || printf 'Could not load id_auth. SSH checkout may require authentication.\n' >&2
+fi
+unset -f _ca2_prepare_ssh_agent

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+
+git config --global merge.tool vscode
+git config --global mergetool.vscode.cmd 'code --wait --merge "$REMOTE" "$LOCAL" "$BASE" "$MERGED"'
+
+
+
+

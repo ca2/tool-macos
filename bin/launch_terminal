@@ -1,0 +1,21 @@
+#!/bin/bash
+
+if [ -z "$1" ] || [ ! -d "$1" ]; then
+    echo "Usage: $0 <folder>" >&2
+    exit 1
+fi
+
+folder="$(cd -- "$1" && pwd -P)" || exit 1
+
+/usr/bin/osascript - "$folder" <<'EOF'
+on run argv
+    set folderPath to item 1 of argv
+
+    set shellCommand to "cd " & quoted form of folderPath & " && /bin/bash --rcfile <(printf '%s\\n' 'source ./tool/shell && clear') -i"
+
+    tell application "Terminal"
+        activate
+        do script with command shellCommand
+    end tell
+end run
+EOF

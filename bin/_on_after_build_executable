@@ -1,5 +1,17 @@
 #!/bin/sh
 
+# Native Xcode application targets embed their own runtime files.
+if [ "${1:-}" = "--xcode-products" ]; then
+   set -eu
+   source_dir="${TARGET_BUILD_DIR:?}/${EXECUTABLE_FOLDER_PATH:?}"
+   package_dir="${SCRIPT_OUTPUT_FILE_0:?}"
+   test -x "$source_dir/${EXECUTABLE_NAME:?}"
+   mkdir -p "$package_dir"
+   /usr/bin/rsync -a --delete "$source_dir/" "$package_dir/"
+   printf 'Staged Xcode payload: %s\n' "$package_dir"
+   exit 0
+fi
+
 copy_application_output()
 {
 
@@ -43,7 +55,7 @@ INPUT_FOLDER="${BUILT_PRODUCTS_DIR}/${EXECUTABLE_FOLDER_PATH}"
 echo "\${INPUT_FOLDER} is ${INPUT_FOLDER}"
 
 # $(WorkspaceDir)/time-$(PLATFORM_MODIFIER)/$(CONFIGURATION)
-OUTPUT_FOLDER="${WorkspaceDir}/time-${PLATFORM_MODIFIER}/output-${CONFIGURATION}"
+OUTPUT_FOLDER="${WorkspaceDir}/build/${PLATFORM_MODIFIER}/${CONFIGURATION}"
 echo "\${OUTPUT_FOLDER} is ${OUTPUT_FOLDER}"
 
 if [ ! -d "${OUTPUT_FOLDER}" ]; then
