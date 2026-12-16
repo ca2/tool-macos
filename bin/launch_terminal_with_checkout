@@ -11,7 +11,8 @@ folder="$(cd -- "$1" && pwd -P)" || exit 1
 on run argv
     set folderPath to item 1 of argv
 
-    set shellCommand to "cd " & quoted form of folderPath & " && /bin/bash --rcfile <(printf '%s\\n' 'source ./tool/shell && clear && checkout') -i"
+    set checkoutCommand to "clear; checkout; exec /bin/bash \"$PROJECT_ROOT_FOLDER/tool/shell\""
+    set shellCommand to "cd " & quoted form of folderPath & " && exec /bin/bash ./tool/shell -c " & quoted form of checkoutCommand
 
     tell application "Terminal"
         activate

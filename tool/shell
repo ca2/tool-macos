@@ -1,5 +1,15 @@
 #!/usr/bin/env bash
 
+# When used as Bash's startup file, apply the prompt after user settings.
+if [[ ${PROJECT_SHELL_RC:-} == "${BASH_SOURCE[0]}" && $- == *i* ]]; then
+    unset PROJECT_SHELL_RC
+    if [[ -r ~/.bashrc ]]; then
+        . ~/.bashrc
+    fi
+    PS1='\u@\h \w > '
+    return 0
+fi
+
 run_project_shell() {
     unset -f run_project_shell
     local project entry
@@ -14,7 +24,9 @@ run_project_shell() {
         . "$entry" "$@"
     else
         cd -- "$project" || return 1
-        exec bash "$entry" "$@"
+        . "$entry" "$@" || return
+        export PROJECT_SHELL_RC="$project/tool/shell"
+        exec bash --rcfile "$PROJECT_SHELL_RC" -i "$@"
     fi
 }
 
